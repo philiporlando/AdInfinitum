@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxt6 \
     libgbm1 \
     libasound2 \
+    tini \
     && GECKODRIVER_VERSION="0.36.0" \
     && wget -q -O /tmp/geckodriver.tar.gz \
     "https://github.com/mozilla/geckodriver/releases/download/v${GECKODRIVER_VERSION}/geckodriver-v${GECKODRIVER_VERSION}-linux64.tar.gz" \
@@ -45,4 +46,7 @@ RUN chmod +x entrypoint.sh
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
     CMD test -f /tmp/heartbeat || exit 1
 
-ENTRYPOINT ["./entrypoint.sh"]
+# tini runs as PID 1 so Firefox helper processes orphaned by browser restarts
+# are reaped instead of piling up as zombies. -s keeps it working when the
+# container is also started with --init.
+ENTRYPOINT ["tini", "-s", "--", "./entrypoint.sh"]
